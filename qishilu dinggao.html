@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REVELATION 5.4 | 启示录终端</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0ff; --secondary: #f0f; --accent: #ff0; --bg: #050510; --glass: rgba(255, 255, 255, 0.05);
+        }
+        * { box-sizing: border-box; user-select: none; }
+        
+        /* 模拟老式显示器闪烁 */
+        @keyframes screenFlicker {
+            0% { opacity: 0.98; }
+            5% { opacity: 1; }
+            10% { opacity: 0.97; }
+            50% { opacity: 1; }
+            100% { opacity: 0.99; }
+        }
+
+        body {
+            margin: 0; background-color: var(--bg); color: var(--primary);
+            font-family: 'VT323', 'ZCOOL QingKe HuangYou', sans-serif;
+            display: flex; flex-direction: column; align-items: center; min-height: 100vh; overflow: hidden; font-size: 22px;
+            animation: screenFlicker 0.15s infinite;
+        }
+
+        body::after {
+            content: " "; display: block; position: fixed; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+            z-index: 9999; background-size: 100% 3px, 3px 100%; pointer-events: none;
+        }
+
+        .bg-grid {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-image: linear-gradient(var(--glass) 1px, transparent 1px), linear-gradient(90deg, var(--glass) 1px, transparent 1px);
+            background-size: 40px 40px; z-index: -1; animation: gridMove 20s linear infinite;
+        }
+        @keyframes gridMove { 0% { transform: translateY(0); } 100% { transform: translateY(40px); } }
+
+        h1 { font-size: 3.5rem; margin: 15px 0; color: #fff; text-shadow: 3px 3px 0px var(--secondary), -2px -2px 0px var(--primary); letter-spacing: 4px; }
+
+        .main-stage { display: flex; justify-content: center; gap: 40px; padding: 10px; width: 100%; max-width: 1100px; z-index: 10; }
+
+        .history-box {
+            height: 110px; background: rgba(0, 20, 0, 0.8); border: 1px solid #0f0; 
+            margin-bottom: 10px; padding: 10px; font-size: 0.85rem; overflow-y: auto;
+            color: #0f0; font-family: 'Courier New', monospace; box-shadow: inset 0 0 10px #0f0;
+        }
+
+        .machine { width: 320px; height: 480px; background: #111; border: 4px solid var(--primary); border-radius: 60px 60px 10px 10px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 0 40px rgba(0, 255, 255, 0.3); position: relative; }
+        .dome { width: 270px; height: 250px; background: rgba(0, 0, 0, 0.4); border: 2px solid rgba(255,255,255,0.1); border-radius: 110px 110px 30px 30px; margin-top: 20px; position: relative; overflow: hidden; box-shadow: inset 0 0 30px rgba(0,0,0,0.8); }
+        .ball { width: 38px; height: 38px; border-radius: 50%; position: absolute; border: 3px solid #000; display: flex; align-items: center; justify-content: center; }
+        
+        .crank-zone { flex: 1; width: 100%; background: linear-gradient(135deg, #ff0055 0%, #aa0033 100%); border-top: 4px solid var(--primary); display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 0 0 6px 6px; }
+        .knob { width: 85px; height: 85px; background: radial-gradient(circle at 30% 30%, #eee, #999); border-radius: 50%; border: 6px solid #222; cursor: pointer; position: relative; box-shadow: 0 8px 0 #551122; transition: transform 0.1s; }
+        .knob::after { content: ""; position: absolute; width: 14px; height: 55px; background: #222; left: 36px; top: 9px; border-radius: 7px; }
+
+        .dashboard { width: 380px; background: rgba(0, 0, 0, 0.85); border: 2px solid var(--secondary); padding: 20px; border-radius: 2px; box-shadow: 0 0 20px var(--secondary); display: flex; flex-direction: column; }
+        .screen { background: #000c00; color: #0f0; padding: 15px; font-family: 'VT323', monospace; border: 2px solid #222; margin-bottom: 15px; min-height: 100px; line-height: 1.3; }
+        
+        input { width: 100%; background: #000; border: 1px solid var(--primary); color: var(--primary); padding: 12px; font-family: 'ZCOOL QingKe HuangYou', sans-serif; font-size: 1.3rem; margin-bottom: 12px; outline: none; }
+        .btn { width: 100%; background: var(--primary); color: #000; border: none; padding: 12px; font-family: 'ZCOOL QingKe HuangYou', sans-serif; font-size: 1.4rem; cursor: pointer; clip-path: polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0 30%); }
+
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 99999; }
+        .prize-card { border: 4px solid var(--accent); padding: 40px; text-align: center; background: #000; box-shadow: 0 0 50px var(--accent); }
+
+        .shake { animation: machineShake 0.4s infinite; }
+        @keyframes machineShake { 0% { transform: translate(2px, 2px); } 50% { transform: translate(-2px, -1px); } 100% { transform: translate(1px, -2px); } }
+        .spinning-knob { animation: spin 0.6s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body onclick="initAudio()">
+    <div class="bg-grid"></div>
+    <h1>🕹️ BOOK OF REVELATION 启示录 🕹️</h1>
+    <div class="main-stage">
+        <div class="machine" id="machine">
+            <div class="dome" id="dome"></div>
+            <div class="crank-zone">
+                <div class="knob" id="knob" onclick="play()"></div>
+                <p style="color: #fff; margin-top: 10px; font-size: 0.9rem;">[ CLICK TO UNSEAL ]</p>
+            </div>
+        </div>
+        <div class="dashboard">
+            <div class="history-box" id="historyBox">--- 获奖记录 HISTORY ---</div>
+            <div class="screen" id="log">SYSTEM READY...<br>TOKENS: <span id="tokenCount">0</span></div>
+            <input type="text" id="codeInput" placeholder="输入秘钥 ACCESS CODE...">
+            <button class="btn" onclick="redeem()">验证秘钥 VERIFY</button>
+            <p style="font-size: 0.8rem; color: #333; margin-top: auto;">APOCALYPSE ARCADE © 2026</p>
+        </div>
+    </div>
+
+    <div class="overlay" id="modal" onclick="this.style.display='none'">
+        <div class="prize-card">
+            <h2 style="color:#fff;">REVELATION:</h2>
+            <div id="prizeName" style="font-size: 3.5rem; color: var(--accent); margin: 20px 0; font-family: 'ZCOOL QingKe HuangYou';">???</div>
+            <p style="color: #444;">[ 点击任意处关闭 | CLICK TO CLOSE ]</p>
+        </div>
+    </div>
+
+    <audio id="bgm" loop src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"></audio>
+    <audio id="sfxSpin" src="https://assets.mixkit.co/sfx/preview/mixkit-mechanical-clutter-snap-1603.mp3"></audio>
+    <audio id="sfxWin" src="https://assets.mixkit.co/sfx/preview/mixkit-shimmering-bell-notification-936.mp3"></audio>
+
+    <script>
+        // ==========================================
+        // 🛠️ 手动配置区 (直接在这里改代码即可)
+        // ==========================================
+        let prizePool = ["旧世纪手办", "机械指令集", "霓虹勋章", "电子奖牌"];
+        let validCodes = {
+            "START777": 1, 
+            "REVELATION": 1,
+            "GIFT2026": 5
+        };
+        // ==========================================
+
+        let tokens = parseInt(localStorage.getItem('rev_tokens')) || 0;
+        let usedCodes = JSON.parse(localStorage.getItem('rev_used_codes')) || [];
+        let historyList = JSON.parse(localStorage.getItem('rev_history')) || [];
+
+        let balls = [];
+        let isSpinning = false;
+
+        function initBalls() {
+            const dome = document.getElementById('dome');
+            dome.innerHTML = ''; balls = [];
+            const colors = ['#0ff', '#f0f', '#ff0', '#fff'];
+            for(let i=0; i<16; i++) {
+                const el = document.createElement('div');
+                el.className = 'ball';
+                el.style.backgroundColor = colors[i%4];
+                el.style.boxShadow = `0 0 12px ${colors[i%4]}`;
+                const inner = document.createElement('div');
+                inner.style.width='10px'; inner.style.height='10px'; inner.style.backgroundColor='#fff'; inner.style.borderRadius='50%';
+                el.appendChild(inner); dome.appendChild(el);
+                balls.push({el: el, x: Math.random()*220, y: Math.random()*200, vx: 0, vy: 0});
+            }
+            updatePhysics();
+        }
+
+        function updatePhysics() {
+            balls.forEach(b => {
+                if (isSpinning) { b.vx += (Math.random()-0.5)*18; b.vy += (Math.random()-0.5)*18; }
+                else { b.vy += 0.8; b.vx *= 0.92; b.vy *= 0.92; }
+                b.x += b.vx; b.y += b.vy;
+                if (b.x<5){b.x=5; b.vx*=-0.8;} if (b.x>225){b.x=225; b.vx*=-0.8;}
+                if (b.y<5){b.y=5; b.vy*=-0.8;} if (b.y>205){b.y=205; b.vy*=-0.8;}
+                b.el.style.transform = `translate(${b.x}px, ${b.y}px)`;
+            });
+            requestAnimationFrame(updatePhysics);
+        }
+
+        function updateLog(msg) {
+            document.getElementById('log').innerHTML = `> ${msg}<br>TOKENS: <span id="tokenCount">${tokens}</span>`;
+            localStorage.setItem('rev_tokens', tokens);
+        }
+
+        function renderHistory() {
+            const box = document.getElementById('historyBox');
+            box.innerHTML = "--- 获奖记录 HISTORY ---<br>" + historyList.map(h => `[${h.time}] WIN: ${h.prize}`).join('<br>');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function redeem() {
+            const code = document.getElementById('codeInput').value.toUpperCase();
+            if (!code) return;
+            if (usedCodes.includes(code)) {
+                updateLog("ERROR: CODE EXPIRED (已失效)");
+            } else if (validCodes[code]) {
+                tokens += validCodes[code];
+                usedCodes.push(code);
+                localStorage.setItem('rev_used_codes', JSON.stringify(usedCodes));
+                updateLog(`SUCCESS: +${validCodes[code]} TOKEN`);
+                document.getElementById('codeInput').value = '';
+            } else {
+                updateLog("ERROR: INVALID CODE (无效码)");
+            }
+        }
+
+        function play() {
+            if (tokens <= 0 || isSpinning) return;
+            tokens--;
+            isSpinning = true;
+            updateLog("UNSEALING...");
+            document.getElementById('sfxSpin').play();
+            document.getElementById('machine').classList.add('shake');
+            document.getElementById('knob').classList.add('spinning-knob');
+            
+            setTimeout(() => {
+                isSpinning = false;
+                document.getElementById('machine').classList.remove('shake');
+                document.getElementById('knob').classList.remove('spinning-knob');
+                const res = prizePool[Math.floor(Math.random()*prizePool.length)];
+                
+                const now = new Date();
+                historyList.push({time: `${now.getHours()}:${now.getMinutes()}`, prize: res});
+                if(historyList.length > 15) historyList.shift();
+                localStorage.setItem('rev_history', JSON.stringify(historyList));
+                
+                document.getElementById('prizeName').innerText = res;
+                document.getElementById('modal').style.display = 'flex';
+                document.getElementById('sfxWin').play();
+                updateLog(`WINNER: ${res}`);
+                renderHistory();
+            }, 1800);
+        }
+
+        function initAudio() { const bgm = document.getElementById('bgm'); if (bgm.paused) { bgm.volume = 0.1; bgm.play(); } }
+        
+        initBalls();
+        renderHistory();
+        updateLog("WELCOME TO REVELATION");
+    </script>
+</body>
+</html>
